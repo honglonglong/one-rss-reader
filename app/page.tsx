@@ -218,7 +218,7 @@ function HomeInner() {
     ]
     return (
       <>
-      <div className="h-dvh flex flex-col bg-background pt-[env(safe-area-inset-top)]">
+      <div className="h-dvh flex flex-col bg-background">
         {/* Main content */}
         <div className="flex-1 overflow-hidden">
           {mobileView === 'feeds' && (
@@ -265,7 +265,7 @@ function HomeInner() {
         </div>
 
         {/* Bottom navigation */}
-        <nav className="shrink-0 border-t border-border bg-background pb-[env(safe-area-inset-bottom)]">
+        <nav className="shrink-0 border-t border-border bg-background pb-[max(env(safe-area-inset-bottom),1.25rem)]">
           <div className="flex">
             {mobileNavItems.map(({ id, icon: Icon, label }) => {
               const active = mobileView === id
@@ -297,7 +297,7 @@ function HomeInner() {
   if (isTablet) {
     return (
       <>
-      <div className="h-dvh flex bg-background overflow-hidden relative pt-[env(safe-area-inset-top)]">
+      <div className="h-dvh flex bg-background overflow-hidden relative">
         {/* Left: Feed list */}
         <div className="shrink-0 h-full overflow-hidden" style={{ width: feedListWidth }}>
           <FeedList
@@ -358,7 +358,7 @@ function HomeInner() {
   // Desktop layout - three columns with expandable reader
   return (
     <>
-    <div className="h-dvh flex bg-background overflow-hidden pt-[env(safe-area-inset-top)]">
+    <div className="h-dvh flex bg-background overflow-hidden">
       {/* Sidebar - feeds */}
       <div
         className={cn(
