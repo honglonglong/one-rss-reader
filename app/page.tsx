@@ -218,7 +218,7 @@ function HomeInner() {
     ]
     return (
       <>
-      <div className="h-dvh flex flex-col bg-background">
+      <div className="h-dvh flex flex-col bg-background pt-[env(safe-area-inset-top)]">
         {/* Main content */}
         <div className="flex-1 overflow-hidden">
           {mobileView === 'feeds' && (
@@ -297,7 +297,7 @@ function HomeInner() {
   if (isTablet) {
     return (
       <>
-      <div className="h-dvh flex bg-background overflow-hidden relative">
+      <div className="h-dvh flex bg-background overflow-hidden relative pt-[env(safe-area-inset-top)]">
         {/* Left: Feed list */}
         <div className="shrink-0 h-full overflow-hidden" style={{ width: feedListWidth }}>
           <FeedList
@@ -358,7 +358,7 @@ function HomeInner() {
   // Desktop layout - three columns with expandable reader
   return (
     <>
-    <div className="h-dvh flex bg-background overflow-hidden">
+    <div className="h-dvh flex bg-background overflow-hidden pt-[env(safe-area-inset-top)]">
       {/* Sidebar - feeds */}
       <div
         className={cn(

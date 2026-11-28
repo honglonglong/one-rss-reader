@@ -62,7 +62,7 @@ export function CloudSyncSuccessIndicator() {
   return (
     <div
       className={[
-        'pointer-events-none fixed left-1/2 top-5 z-[110] -translate-x-1/2 transition-all duration-200 ease-out',
+        'pointer-events-none fixed left-1/2 top-[calc(1.25rem+env(safe-area-inset-top))] z-[110] -translate-x-1/2 transition-all duration-200 ease-out',
         isVisible ? 'translate-y-0 scale-100 opacity-100' : '-translate-y-2 scale-95 opacity-0',
       ].join(' ')}
       aria-hidden="true"
