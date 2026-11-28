@@ -349,6 +349,8 @@ export function ArticleReader({ article, onClose, isExpanded, onToggleExpand, on
   const isMobile = useIsMobile()
   const isTablet = useIsTablet()
   const isCompact = isMobile || isTablet
+  // 大纲按钮是否停靠在右下角（与翻页按钮同一列）：紧凑布局才会渲染翻页按钮
+  const outlineDocked = isCompact && (onNavigatePrev || onNavigateNext)
   
   const [toolbarPosition, setToolbarPosition] = useState<{ x: number; y: number } | null>(null)
   const [selectedText, setSelectedText] = useState('')
@@ -779,7 +781,13 @@ export function ArticleReader({ article, onClose, isExpanded, onToggleExpand, on
         </div>
 
         {outlineState.items.length > 0 && (
-          <div className="absolute right-4 top-16 z-40">
+          <div
+            className={cn(
+              'absolute right-4 z-40',
+              // 与翻页按钮同列时贴其上（bottom-6 + 两个 40px 按钮 + gap-3 + gap-3 = 128px）
+              outlineDocked ? 'bottom-32' : 'top-16'
+            )}
+          >
             {isMobile ? (
               <Sheet open={showOutline} onOpenChange={setShowOutline}>
                 <Button
@@ -830,9 +838,9 @@ export function ArticleReader({ article, onClose, isExpanded, onToggleExpand, on
                 </PopoverAnchor>
                 <PopoverContent
                   align="end"
-                  side="bottom"
+                  side={outlineDocked ? 'top' : 'bottom'}
                   sideOffset={12}
-                  className="flex max-h-[calc(100vh-5rem)] w-80 flex-col overflow-hidden p-0 pb-5"
+                  className="flex max-h-[var(--radix-popover-content-available-height,calc(100vh-5rem))] w-80 flex-col overflow-hidden p-0 pb-5"
                 >
                   <div className="shrink-0 border-b border-border/50 px-4 py-3">
                     <p className="text-sm font-medium">文章大纲</p>
