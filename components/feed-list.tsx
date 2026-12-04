@@ -23,7 +23,6 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import { Progress } from '@/components/ui/progress'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Input } from '@/components/ui/input'
 import {
@@ -96,6 +95,8 @@ type FeedRefreshResult = 'refreshed' | 'skipped' | 'failed'
 interface RefreshProgressState {
   completed: number
   total: number
+  /** 正在更新的订阅（并发 worker 数决定其长度，通常 1-2 个） */
+  active: { id: string; title: string }[]
 }
 
 /** Returns true if version string `a` is strictly greater than `b` (semver). */
@@ -144,6 +145,9 @@ export function FeedList({
   const [refreshingFeedIds, setRefreshingFeedIds] = useState<Set<string>>(new Set())
   const isRefreshing = refreshingFeedIds.size > 0
   const [refreshProgress, setRefreshProgress] = useState<RefreshProgressState | null>(null)
+  // 全部刷新完成后在底部横条短暂停留的结果态，避免状态瞬间跳回版本号
+  const [refreshDone, setRefreshDone] = useState<{ completed: number; total: number } | null>(null)
+  const refreshDoneTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [isRefreshingAfterSync, setIsRefreshingAfterSync] = useState(false)
   const isRefreshingAfterSyncRef = useRef(false)
   const isSyncingRef = useRef(isSyncing)
@@ -151,6 +155,12 @@ export function FeedList({
   useEffect(() => {
     isSyncingRef.current = isSyncing
   }, [isSyncing])
+
+  useEffect(() => {
+    return () => {
+      if (refreshDoneTimerRef.current) clearTimeout(refreshDoneTimerRef.current)
+    }
+  }, [])
 
   // When cloud sync brings in new article stubs, auto-refresh those feeds to fill content
   useEffect(() => {
@@ -293,22 +303,37 @@ export function FeedList({
     let completed = 0
     let failCount = 0
 
-    setRefreshProgress({ completed: 0, total })
+    setRefreshProgress({ completed: 0, total, active: [] })
+    setRefreshDone(null)
 
     const markCompleted = () => {
       completed += 1
-      setRefreshProgress({ completed, total })
+      setRefreshProgress((prev) => (prev ? { ...prev, completed } : prev))
+    }
+
+    const markActive = (feed: Feed) => {
+      setRefreshProgress((prev) =>
+        prev ? { ...prev, active: [...prev.active, { id: feed.id, title: feed.title }] } : prev
+      )
+    }
+
+    const unmarkActive = (feedId: string) => {
+      setRefreshProgress((prev) =>
+        prev ? { ...prev, active: prev.active.filter((f) => f.id !== feedId) } : prev
+      )
     }
 
     const worker = async () => {
       while (queue.length > 0) {
         const feed = queue.shift()!
+        markActive(feed)
         try {
           const result = await refreshSingleFeed(feed.id)
           if (result === 'failed') {
             failCount++
           }
         } finally {
+          unmarkActive(feed.id)
           markCompleted()
         }
       }
@@ -326,6 +351,9 @@ export function FeedList({
       }
     } finally {
       setRefreshProgress(null)
+      setRefreshDone({ completed, total })
+      if (refreshDoneTimerRef.current) clearTimeout(refreshDoneTimerRef.current)
+      refreshDoneTimerRef.current = setTimeout(() => setRefreshDone(null), 1500)
     }
   }
 
@@ -500,18 +528,6 @@ export function FeedList({
         </div>
       </div>
 
-      {refreshProgress && refreshProgress.total > 0 && (
-        <div className="px-4 pt-3 pb-2 space-y-2 border-b border-sidebar-border">
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>正在刷新所有订阅</span>
-            <span>
-              {refreshProgress.completed}/{refreshProgress.total} · 剩余 {Math.max(refreshProgress.total - refreshProgress.completed, 0)} 个
-            </span>
-          </div>
-          <Progress value={(refreshProgress.completed / refreshProgress.total) * 100} className="h-1.5" />
-        </div>
-      )}
-
       {pullY > 0 && (
         <div className="flex items-center justify-center overflow-hidden" style={{ height: pullY }}>
           <ChevronDown
@@ -587,17 +603,35 @@ export function FeedList({
       </ScrollArea>
 
       <div className="px-4 py-2 border-t border-sidebar-border shrink-0 flex items-center gap-1">
-        <p className="text-xs text-muted-foreground/60">v{process.env.NEXT_PUBLIC_APP_VERSION}</p>
+        <p className="text-xs text-muted-foreground/60 shrink-0">v{process.env.NEXT_PUBLIC_APP_VERSION}</p>
         <button
           onClick={handleRefreshClick}
           disabled={isCheckingUpdate}
-          className="p-1.5 text-muted-foreground/40 hover:text-muted-foreground/80 transition-colors disabled:opacity-50"
+          className="p-1.5 text-muted-foreground/40 hover:text-muted-foreground/80 transition-colors disabled:opacity-50 shrink-0"
           title="检查更新"
         >
           {isCheckingUpdate
             ? <Loader2 className="size-3 animate-spin" />
             : <RefreshCw className="size-3" />}
         </button>
+        {refreshProgress && refreshProgress.total > 0 && (
+          <div className="ml-auto flex items-center gap-1.5 min-w-0">
+            <Loader2 className="size-3 animate-spin text-muted-foreground shrink-0" />
+            <span className="text-xs text-muted-foreground truncate min-w-0">
+              {refreshProgress.active.length > 0
+                ? refreshProgress.active.map((f) => f.title).join('、')
+                : '正在更新'}
+            </span>
+            <span className="text-xs text-muted-foreground tabular-nums shrink-0">
+              {refreshProgress.completed}/{refreshProgress.total}
+            </span>
+          </div>
+        )}
+        {!refreshProgress && refreshDone && (
+          <span className="ml-auto text-xs text-muted-foreground tabular-nums shrink-0">
+            已更新 {refreshDone.completed}/{refreshDone.total}
+          </span>
+        )}
       </div>
 
       <Dialog open={showUpdateDialog} onOpenChange={setShowUpdateDialog}>
